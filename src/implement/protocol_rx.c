@@ -3,23 +3,22 @@
 static void IRAM_ATTR rx_send_ack_nack(proto_rx_t *rx, proto_type_t ack_type,
                                        uint8_t seq, uint8_t tx_speed_level)
 {
-    uint8_t ack_level = adapt_get_ack_level(tx_speed_level);
-    const adapt_profile_t *ack_prof = adapt_get_profile(ack_level);
+    const phy_timing_t *ack = adapt_ack_timing(tx_speed_level);
 
     uint8_t sync_bytes[2] = { PROTO_PREAMBLE, PROTO_SYNC };
     uint8_t body[PROTO_ACK_BODY_LEN];
-    body[0] = make_ctrl(ack_type, ack_level);
+    body[0] = make_ctrl(ack_type, tx_speed_level);
     body[1] = seq;
     body[2] = proto_crc8(body, 2U);
 
     // Wait turnaround guard so Tx is guaranteed in INPUT mode
-    esp_rom_delay_us(ack_prof->timing.turnaround_us);
+    esp_rom_delay_us(ack->turnaround_us);
 
     phy_bus_acquire(&rx->bus);
     phy_enter_critical(&rx->bus);
-    phy_tx_bytes(&rx->bus, sync_bytes, sizeof(sync_bytes), &ack_prof->timing);
+    phy_tx_bytes(&rx->bus, sync_bytes, sizeof(sync_bytes), ack);
     esp_rom_delay_us(PROTO_SECTION_GAP_US);
-    phy_tx_bytes(&rx->bus, body, sizeof(body), &ack_prof->timing);
+    phy_tx_bytes(&rx->bus, body, sizeof(body), ack);
     phy_bus_release(&rx->bus);
     phy_exit_critical(&rx->bus);
 }
@@ -60,14 +59,14 @@ bool IRAM_ATTR proto_rx_poll_once(proto_rx_t *rx, uint32_t hunt_timeout_us)
     size_t body_len = (size_t)payload_len + PROTO_CRC32_LEN;
 
     uint8_t *body = &rx->rx_buf[PROTO_HEADER_LEN];
-    bool rx_ok = speed_level == TERNARY_LEVEL
+    bool rx_ok = speed_level == ADAPT_TURBO
         ? ternary_receive(body, body_len)
         : phy_rx_bytes(&rx->bus, body, body_len, &clk_state, &prof->timing, false);
     phy_exit_critical(&rx->bus);
 
     if (!rx_ok) {
         rx->stats.payload_timeouts++;
-        if (speed_level == TERNARY_LEVEL) phy_wait_line_idle(&rx->bus, 25U, 15000U);
+        if (speed_level == ADAPT_TURBO) phy_wait_line_idle(&rx->bus, 25U, 15000U);
         return false;
     }
 

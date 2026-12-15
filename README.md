@@ -2,7 +2,7 @@
 
 Đồ án HUST thử nghiệm truyền dữ liệu qua hai GPIO. Một bo ESP32 chạy cả đầu phát và đầu thu trên hai lõi riêng. Dữ liệu đi qua hai dây nối ngoài, đầu thu kiểm tra từng khối rồi báo kết quả qua UART.
 
-**Chỉ cần thư mục [src](src/) và ESP-IDF để chạy trên bo.** Lần đo mẫu đạt **4,366 Mbps** trong 64,328 giây với 8.571 khối đúng. Đây là kết quả nối vòng trên một bo, chưa đo giữa hai bo độc lập.
+**Chỉ cần thư mục [src](src/) và ESP-IDF để chạy trên bo.** Bản ba mức đạt **4,431 Mbps** trong 66,344 giây với 8.971 khối đúng. Đây là kết quả nối vòng trên một bo, chưa đo giữa hai bo độc lập.
 
 ## 1. Nối dây
 
@@ -41,14 +41,14 @@ Sau khi khởi động, firmware tự kiểm tra bốn tổ hợp mức GPIO, g�
 
 ```text
 Wiring Check PASSED: Physical 2-wire connection detected.
-Phase 1 DONE: RX 1000/1000 HUST in 129.90 ms, 0.246 Mbps
+Phase 1 DONE: RX 1000/1000 HUST in 163.04 ms, 0.196 Mbps
 Phase 2 DONE: OK_Blocks=6, Err=0
 ```
 
-Sau đó firmware gửi liên tục các khối 4.096 byte. Ở L9 mỗi khối gồm bốn khung dữ liệu 1.024 byte. Tìm các dòng như sau, cách nhau khoảng hai giây.
+Sau đó firmware gửi liên tục các khối 4.096 byte. Ở L2 mỗi khối gồm bốn khung dữ liệu 1.024 byte. Tìm các dòng như sau, cách nhau khoảng hai giây.
 
 ```text
-[CONNECTED | L9_TERNARY max=1024B] Inst: 4.259 Mbps | Retx: 4.06% | OK_Blocks: 8846 | IntegrityErr: 0 | CRC_Err(H/P): 5/0 | Adapt(Up/Dn/Loss): 14/5/0 | RX_aborts: 0
+[CONNECTED | L2_TURBO max=1024B] Inst: 4.480 Mbps | Retx: 1.88% | OK_Blocks: 9251 | IntegrityErr: 0 | CRC_Err(H/P): 6/0 | Adapt(Up/Dn/Loss): 5/3/0 | RX_aborts: 0
 ```
 
 | Trường | Ý nghĩa |
@@ -65,11 +65,13 @@ Sau đó firmware gửi liên tục các khối 4.096 byte. Ở L9 mỗi khối 
 
 ```text
 Mbps = (OK_cuối − OK_đầu) × 4096 × 8 / (số_giây × 1 000 000)
-     = (8846 − 275) × 4096 × 8 / ((66.891 − 2.563) × 1 000 000)
-     ≈ 4.366
+     = (9251 − 280) × 4096 × 8 / ((68.937 − 2.593) × 1 000 000)
+     ≈ 4.431
 ```
 
-Ví dụ dùng thời điểm máy tính nhận log từ ESP32-D0WD-V3 rev. 3.1. Trong khoảng này có 5 lỗi header, 0 lỗi CRC payload, 0 khối sai và 0 lần mất liên kết. Mỗi khối tính cả 8 byte thông tin kiểm thử. Để chỉ tính dữ liệu mẫu, thay 4096 bằng 4088. Tốc độ thay đổi theo bo và dây.
+Ví dụ dùng thời điểm máy tính nhận log từ ESP32-D0WD-V3 rev. 3.1. Trong khoảng đo, bộ đếm lỗi header tăng từ 5 lên 6. TX hạ mức 3 lần và đều trở lại TURBO. Không có lỗi CRC payload, khối sai hay mất liên kết.
+
+Mỗi khối tính cả 8 byte thông tin kiểm thử. Để chỉ tính dữ liệu mẫu, thay 4096 bằng 4088. Tốc độ thay đổi theo bo và dây.
 
 ## 4. Đường đi của dữ liệu
 
@@ -77,11 +79,22 @@ Ví dụ dùng thời điểm máy tính nhận log từ ESP32-D0WD-V3 rev. 3.1.
 
 [Chỉnh sửa sơ đồ truyền khung bằng draw.io](docs/frame.drawio)
 
-- TX dò liên kết ở L0, chia khối thành khung và điều chỉnh mức theo phản hồi. L0–L8 dùng DDR.
-- Ở **L9 Ternary**, mỗi bước đảo DATA, CLK hoặc cả hai. Hai bước mang ba bit. Cặp đảo cả hai dây hai lần liên tiếp được dành riêng. Chỉ payload và CRC32 dùng cách mã hóa này. Đồng bộ, header và ACK/NACK vẫn dùng DDR.
+TX dò liên kết ở L0 và chọn mức cho từng khung theo phản hồi từ RX.
+
+| Mức | Mã hóa thân khung | Dữ liệu mỗi khung mới | Điều kiện tăng mức |
+| --- | --- | ---: | --- |
+| L0 SAFE | DDR | 128 byte | 6 ACK liên tiếp, tính cả ACK dò liên kết |
+| L1 NORMAL | DDR nhanh | 1.024 byte | 20 ACK liên tiếp |
+| L2 TURBO | Ternary | 1.024 byte | Mức cao nhất |
+
+Sau hai lỗi liên tiếp, TX giảm một mức nếu có thể. Mỗi lần hạ mức, TX cần nhận thêm ít nhất 64 ACK trước khi tăng lại. Các ACK này cũng được tính vào chuỗi ACK liên tiếp. Khi gửi lại khung đang dở, TX giữ nguyên SEQ và độ dài để RX nhận biết bản trùng.
+
+**Tương thích** — Mã mức tốc độ trong header đã thay đổi. Hãy dùng cùng phiên bản firmware ở cả hai đầu.
+
+- Ở **L2 Ternary**, mỗi bước đảo DATA, CLK hoặc cả hai. Hai bước mang ba bit. Cặp đảo cả hai dây hai lần liên tiếp được dành riêng. Chỉ payload và CRC32 dùng cách mã hóa này. Đồng bộ, header và ACK/NACK vẫn dùng DDR.
 - RX kiểm tra header và CRC, loại khung trùng theo SEQ rồi ghép khối. Sau năm lần chờ ACK hết hạn liên tiếp, TX dò lại liên kết và phát lại khối đang dở.
 
-Đây là giao thức riêng, không tương thích trực tiếp với I3C. L9 ghi đồng thời hai chân qua `GPIO_OUT_REG`. Khi tích hợp, tránh để tác vụ khác ghi GPIO0–31 trong lúc phát thân khung vì có thể ghi đè trạng thái chân.
+Cách mã hóa ba chuyển tiếp lấy cảm hứng từ [MIPI I3C HDR-TSP, trang 23](https://www.mipi.org/hubfs/Webinars/MIPI-webinar-I3C-Developer-Guide.pdf#page=23). New-link dùng định dạng khung riêng và không tương thích trực tiếp với I3C. L2 ghi đồng thời hai chân qua `GPIO_OUT_REG`. Khi tích hợp, tránh để tác vụ khác ghi GPIO0–31 trong lúc phát thân khung vì có thể ghi đè trạng thái chân.
 
 ## 5. Cây thư mục
 
@@ -101,12 +114,12 @@ New-link/
     │   ├── protocol.h        Kiểu dữ liệu, API và callback nhận
     │   ├── protocol_tx.c     Dò liên kết, chia khung, truyền lại
     │   ├── protocol_rx.c     Kiểm tra, loại trùng, phản hồi ACK/NACK
-    │   ├── adapt.c/.h        Chọn mức L0–L9 và thời hạn chờ
+    │   ├── adapt.c/.h        Chọn mức L0–L2 và thời hạn chờ
     │   ├── frame.c/.h        Tạo khung, CRC và đọc phản hồi
     │   ├── phy.c/.h          Cấu hình GPIO và đổi chiều đường truyền
     │   ├── phy_tx.inc        Vòng phát được nhúng vào phy.c
     │   ├── phy_rx.inc        Vòng thu được nhúng vào phy.c
-    │   ├── ternary.c/.h      Mã hóa và giải mã chuyển tiếp L9
+    │   ├── ternary.c/.h      Mã hóa và giải mã chuyển tiếp L2
     │   └── link_port.h       Chọn môi trường ESP32 hoặc mô phỏng
     └── test/                 Ứng dụng đo và kiểm thử
         ├── CMakeLists.txt    Chỉ đưa phần chạy trên bo vào firmware
@@ -117,6 +130,7 @@ New-link/
         ├── README.md         Các tình huống lỗi và điều kiện đạt
         ├── run.py            Biên dịch và chạy kiểm thử trên máy tính
         └── host/
+            ├── adaptation.c  Kiểm tra ngưỡng đổi mức và mất liên kết
             ├── cases.c       Các ca kiểm thử
             ├── channel.c/.h  Chèn lỗi, mất dây, lệch thời điểm
             ├── simulator.c   Mô phỏng hai đầu và phản hồi
@@ -127,5 +141,5 @@ New-link/
 
 - **Cổng bận** — đóng monitor khác đang giữ cổng rồi nạp lại.
 - **`SWAPPED` hoặc `LINK_DOWN`** — kiểm tra từng cặp chân theo bảng ở mục 1. Sau khi nối đúng, firmware tự dò lại. Nhấn EN nếu cần xem lại kết quả kiểm tra dây.
-- **Thường xuyên xuống L7/L8** — thử dây ngắn hơn, kiểm tra tiếp xúc rồi so sánh `Retx` và số lỗi trong cùng khoảng đo.
-- **Kiểm thử trên máy tính** — từ `src`, chạy `python test/run.py` với Python 3 và GCC cho máy tính trong PATH. [29 ca kiểm thử](src/test/README.md) mô phỏng mất dây, lệch clock, mất cạnh, lỗi bit và mất ACK. Mô phỏng không đo được Mbps hay chất lượng tín hiệu điện.
+- **Thường xuyên xuống L0/L1** — thử dây ngắn hơn, kiểm tra tiếp xúc rồi so sánh `Retx` và số lỗi trong cùng khoảng đo.
+- **Kiểm thử trên máy tính** — từ `src`, chạy `python test/run.py` với Python 3 và GCC cho máy tính trong PATH. [32 ca kiểm thử](src/test/README.md) mô phỏng mất dây, lệch clock, mất cạnh, lỗi bit và mất ACK. Mô phỏng không đo được Mbps hay chất lượng tín hiệu điện.

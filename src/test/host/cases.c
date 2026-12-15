@@ -1,9 +1,10 @@
 #include "blocks.h"
 #include "channel.h"
-#include "ternary.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+void test_adaptation(void);
 
 static proto_tx_t tx;
 static proto_rx_t rx;
@@ -39,7 +40,7 @@ static void transient(unsigned level, fault_t fault, bool expect_retry)
     assert((tx.stats.retransmissions > 0) == expect_retry);
     if (fault == BAD_HEADER) assert(rx.stats.hdr_crc_errors == 1);
     if (fault == RESERVED_SYMBOL) assert(rx.stats.payload_timeouts == 1);
-    if (fault == BAD_BIT && level == 8) assert(rx.stats.payload_crc_errors == 1);
+    if (fault == BAD_BIT && level == ADAPT_NORMAL) assert(rx.stats.payload_crc_errors == 1);
     if (fault == DROP_ACK || fault == CORRUPT_ACK) assert(rx.stats.dup_frames == 1);
     printf("PASS level=%u fault=%d retries=%llu\n", level, fault,
            (unsigned long long)tx.stats.retransmissions);
@@ -47,7 +48,7 @@ static void transient(unsigned level, fault_t fault, bool expect_retry)
 
 static void outage(fault_t fault)
 {
-    start(TERNARY_LEVEL);
+    start(ADAPT_TURBO);
     // Interrupt frame two or lose all ACKs after committing the last frame.
     bool committed = fault == DROP_ACK;
     inject(fault, committed ? 3 : 1, 5);
@@ -67,14 +68,14 @@ static void outage(fault_t fault)
         fill_binary_block(block, sizeof(block), id);
         send_block();
     }
-    assert(tx.adapt.level == TERNARY_LEVEL);
+    assert(tx.adapt.level == ADAPT_TURBO);
     assert(verified.blocks_verified_ok == 23);
-    puts("PASS disconnect, failed probes, reconnect, replay, retrain L9");
+    puts("PASS disconnect, failed probes, reconnect, replay, retrain L2");
 }
 
 static void rollover(void)
 {
-    start(TERNARY_LEVEL);
+    start(ADAPT_TURBO);
     tx.next_seq = rx.expected_seq = 254;
     fill_binary_block(block, sizeof(block), UINT16_MAX);
     inject(DROP_ACK, 1, 1);
@@ -88,7 +89,7 @@ static void rollover(void)
 
 static void intermittent(void)
 {
-    start(TERNARY_LEVEL);
+    start(ADAPT_TURBO);
     const fault_t faults[] = {BAD_HEADER, DROP_ACK, BAD_BIT, BURST, CUT_BODY, WEAK_PULSE};
     for (unsigned i = 0; i < 128; i++) {
         fill_binary_block(block, sizeof(block), i);
@@ -103,7 +104,7 @@ static void intermittent(void)
 
 static void boundaries(void)
 {
-    start(TERNARY_LEVEL);
+    start(ADAPT_TURBO);
     // Reference bytes for block 42, independent of the shared pattern generator.
     static const uint8_t reference[] = {
         0x00, 0xff, 0x55, 0xa5, 0xcc, 0x71, 0xa1, 0xfe, 0x13, 0x08, 0x6f, 0x9c
@@ -117,17 +118,18 @@ static void boundaries(void)
         assert(verified.blocks_verified_ok == i + 1 && !verified.blocks_verified_err);
         assert(!memcmp(verified.reasm_buf, block, n));
     }
-    puts("PASS L9 padding and fragment boundaries");
+    puts("PASS L2 padding and fragment boundaries");
 }
 
 int main(void)
 {
     assert(esp_rom_crc32_le(0, (const uint8_t *)"123456789", 9) == 0xcbf43926);
+    test_adaptation();
     boundaries();
-    for (unsigned level = 8; level <= TERNARY_LEVEL; level++) {
+    for (unsigned level = ADAPT_NORMAL; level <= ADAPT_TURBO; level++) {
         transient(level, CLEAN, false);
         transient(level, JITTER, false);
-        transient(level, SKEW, level == 8);
+        transient(level, SKEW, level == ADAPT_NORMAL);
         transient(level, WEAK_PULSE, true);
         transient(level, DATA_LOW, true);
         transient(level, CLOCK_LOW, true);
@@ -137,8 +139,8 @@ int main(void)
         transient(level, DROP_ACK, true);
         transient(level, CORRUPT_ACK, true);
     }
-    transient(8, MISSING_EDGE, true);
-    transient(TERNARY_LEVEL, RESERVED_SYMBOL, true);
+    transient(ADAPT_NORMAL, MISSING_EDGE, true);
+    transient(ADAPT_TURBO, RESERVED_SYMBOL, true);
     outage(CUT_BODY);
     outage(DROP_ACK);
     rollover();

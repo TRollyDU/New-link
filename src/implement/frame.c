@@ -64,12 +64,13 @@ tx_frame_res_t IRAM_ATTR send_frame(proto_tx_t *tx, proto_type_t type, uint8_t s
     phy_bus_acquire(&tx->bus);
     phy_enter_critical(&tx->bus);
     // Keep the control fields within the receiver's sync-hunt timing budget.
-    const phy_timing_t *control = prof->level >= 7 ? &adapt_get_profile(6)->timing : &prof->timing;
+    static DRAM_ATTR const phy_timing_t header = { 12, 26, false, 4, 45 };
+    const phy_timing_t *control = prof->level == ADAPT_SAFE ? &prof->timing : &header;
     phy_tx_bytes(&tx->bus, &f[0], 2U, control);
     esp_rom_delay_us(PROTO_SECTION_GAP_US);
     phy_tx_bytes(&tx->bus, &f[2], PROTO_HEADER_LEN, control);
     esp_rom_delay_us(PROTO_SECTION_GAP_US);
-    if (prof->level == TERNARY_LEVEL) {
+    if (prof->level == ADAPT_TURBO) {
         ternary_send(&f[7], (size_t)len + PROTO_CRC32_LEN);
     } else {
         phy_tx_bytes(&tx->bus, &f[7], (size_t)len + PROTO_CRC32_LEN, &prof->timing);
@@ -82,8 +83,8 @@ tx_frame_res_t IRAM_ATTR send_frame(proto_tx_t *tx, proto_type_t type, uint8_t s
     tx_frame_res_t res = TX_FRAME_TIMEOUT;
 
     if (phy_rx_hunt_sync(&tx->bus, PROTO_SYNC_WORD, prof->ack_timeout_us, &clk_state)) {
-        const adapt_profile_t *ack_prof = adapt_get_profile(adapt_get_ack_level(prof->level));
-        if (phy_rx_bytes(&tx->bus, ack_body, PROTO_ACK_BODY_LEN, &clk_state, &ack_prof->timing, true)) {
+        const phy_timing_t *ack = adapt_ack_timing(prof->level);
+        if (phy_rx_bytes(&tx->bus, ack_body, PROTO_ACK_BODY_LEN, &clk_state, ack, true)) {
             uint8_t calc_crc = proto_crc8(ack_body, 2U);
             if (calc_crc == ack_body[2]) {
                 proto_type_t rtype = ctrl_get_type(ack_body[0]);
@@ -96,7 +97,7 @@ tx_frame_res_t IRAM_ATTR send_frame(proto_tx_t *tx, proto_type_t type, uint8_t s
             }
         }
         // Wait turnaround guard before Tx re-acquires bus
-        esp_rom_delay_us(ack_prof->timing.turnaround_us);
+        esp_rom_delay_us(ack->turnaround_us);
     }
 
     return res;

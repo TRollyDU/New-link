@@ -16,7 +16,7 @@
 <text x="150" y="238" font-size="16" font-weight="700" fill="#12574E">GPIO19</text>
 <rect x="540" y="208" width="220" height="50" rx="10" fill="#E4F7F2" stroke="#168072" stroke-width="1.6"/>
 <text x="650" y="238" font-size="16" font-weight="700" fill="#12574E">GPIO23</text>
-<text x="400" y="300" font-size="14" font-weight="400" fill="#395572">Hai dây đổi chiều khi trả ACK. Ở L9, cả hai dây cùng mã hóa phần thân khung.</text>
+<text x="400" y="300" font-size="14" font-weight="400" fill="#395572">Hai dây đổi chiều khi trả ACK. Ở L2, cả hai dây cùng mã hóa phần thân khung.</text>
 <path d="M260 153 L540 153" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
 <text x="400" y="144" font-size="14" font-weight="700" fill="#294769">Dây 1 · DATA</text>
 <path d="M260 233 L540 233" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>

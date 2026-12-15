@@ -107,7 +107,7 @@ static void tx_task(void *arg)
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "ESP32 two-wire link: L9 ternary / DDR fallback");
+    ESP_LOGI(TAG, "ESP32 two-wire link: L2 ternary / DDR fallback");
 
     proto_tx_init(&s_tx, PHY_TX_DATA_PIN, PHY_TX_CLK_PIN);
     proto_rx_init(&s_rx, PHY_RX_DATA_PIN, PHY_RX_CLK_PIN, on_rx_frame, &s_rx_ver);

@@ -12,7 +12,7 @@
 <text x="300" y="123" font-size="14" font-weight="400" fill="#203750">DDR · CRC8</text>
 <rect x="416" y="68" width="160" height="76" rx="10" fill="#E4F7F2" stroke="#168072" stroke-width="1.6"/>
 <text x="496" y="102" font-size="16" font-weight="700" fill="#12574E">Dữ liệu + CRC32</text>
-<text x="496" y="123" font-size="14" font-weight="400" fill="#12574E">L9 · Ternary</text>
+<text x="496" y="123" font-size="14" font-weight="400" fill="#12574E">L2 · Ternary</text>
 <rect x="612" y="68" width="160" height="76" rx="10" fill="#EAF2FF" stroke="#3569B8" stroke-width="1.6"/>
 <text x="692" y="102" font-size="16" font-weight="700" fill="#173D78">RX · Core 1</text>
 <text x="692" y="123" font-size="14" font-weight="400" fill="#173D78">Kiểm CRC và SEQ</text>
@@ -21,7 +21,7 @@
 <text x="692" y="255" font-size="14" font-weight="400" fill="#203750">ACK hoặc NACK</text>
 <rect x="318" y="202" width="160" height="72" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
 <text x="398" y="234" font-size="16" font-weight="700" fill="#203750">TX nhận phản hồi</text>
-<text x="398" y="255" font-size="14" font-weight="400" fill="#203750">DDR · tối đa L5</text>
+<text x="398" y="255" font-size="14" font-weight="400" fill="#203750">DDR · ACK/NACK</text>
 <rect x="24" y="202" width="160" height="72" rx="10" fill="#FFF4DB" stroke="#B67309" stroke-width="1.6"/>
 <text x="104" y="234" font-size="16" font-weight="700" fill="#774408">TX quyết định</text>
 <text x="104" y="255" font-size="14" font-weight="400" fill="#774408">Gửi tiếp / gửi lại</text>
