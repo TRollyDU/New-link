@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="322" viewBox="0 0 800 322" role="img" aria-label="Một bo ESP32 · Hai dây nối ngoài">
+<title>Một bo ESP32 · Hai dây nối ngoài</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#45617D"/></marker></defs>
+<rect width="800" height="322" fill="#FFFFFF" rx="14"/>
+<g font-family="Arial, sans-serif" text-anchor="middle">
+<text x="400" y="35" font-size="21" font-weight="700" fill="#122F50">Một bo ESP32 · Hai dây nối ngoài</text>
+<rect x="40" y="60" width="220" height="44" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
+<text x="150" y="87" font-size="16" font-weight="700" fill="#203750">Core 0 · TX</text>
+<rect x="540" y="60" width="220" height="44" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
+<text x="650" y="87" font-size="16" font-weight="700" fill="#203750">Core 1 · RX</text>
+<rect x="40" y="128" width="220" height="50" rx="10" fill="#EAF2FF" stroke="#3569B8" stroke-width="1.6"/>
+<text x="150" y="158" font-size="16" font-weight="700" fill="#173D78">GPIO18</text>
+<rect x="540" y="128" width="220" height="50" rx="10" fill="#EAF2FF" stroke="#3569B8" stroke-width="1.6"/>
+<text x="650" y="158" font-size="16" font-weight="700" fill="#173D78">GPIO22</text>
+<rect x="40" y="208" width="220" height="50" rx="10" fill="#E4F7F2" stroke="#168072" stroke-width="1.6"/>
+<text x="150" y="238" font-size="16" font-weight="700" fill="#12574E">GPIO19</text>
+<rect x="540" y="208" width="220" height="50" rx="10" fill="#E4F7F2" stroke="#168072" stroke-width="1.6"/>
+<text x="650" y="238" font-size="16" font-weight="700" fill="#12574E">GPIO23</text>
+<text x="400" y="300" font-size="14" font-weight="400" fill="#395572">Hai dây đổi chiều khi trả ACK. Ở L9, cả hai dây cùng mã hóa phần thân khung.</text>
+<path d="M260 153 L540 153" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="400" y="144" font-size="14" font-weight="700" fill="#294769">Dây 1 · DATA</text>
+<path d="M260 233 L540 233" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="400" y="224" font-size="14" font-weight="700" fill="#294769">Dây 2 · CLK</text>
+</g>
+</svg>

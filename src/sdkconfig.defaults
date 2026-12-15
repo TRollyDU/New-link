@@ -1,0 +1,14 @@
+# Target ESP32-WROOM-32 at maximum 240 MHz CPU clock
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
+
+# 500 Hz RTOS tick (2 ms): smaller than 3 ms ack_timeout while halving tick ISR rate
+CONFIG_FREERTOS_HZ=500
+
+# Keep Task Watchdog enabled (5s) and verify tasks feed it properly
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+
+# Compiler optimization for maximum throughput
+CONFIG_COMPILER_OPTIMIZATION_PERF=y

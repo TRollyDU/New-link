@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="344" viewBox="0 0 800 344" role="img" aria-label="Hành trình của một khung dữ liệu">
+<title>Hành trình của một khung dữ liệu</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#45617D"/></marker></defs>
+<rect width="800" height="344" fill="#FFFFFF" rx="14"/>
+<g font-family="Arial, sans-serif" text-anchor="middle">
+<text x="400" y="35" font-size="21" font-weight="700" fill="#122F50">Hành trình của một khung dữ liệu</text>
+<rect x="24" y="68" width="160" height="76" rx="10" fill="#EAF2FF" stroke="#3569B8" stroke-width="1.6"/>
+<text x="104" y="102" font-size="16" font-weight="700" fill="#173D78">TX · Core 0</text>
+<text x="104" y="123" font-size="14" font-weight="400" fill="#173D78">Chia khối 4 KB</text>
+<rect x="220" y="68" width="160" height="76" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
+<text x="300" y="102" font-size="16" font-weight="700" fill="#203750">Đồng bộ + header</text>
+<text x="300" y="123" font-size="14" font-weight="400" fill="#203750">DDR · CRC8</text>
+<rect x="416" y="68" width="160" height="76" rx="10" fill="#E4F7F2" stroke="#168072" stroke-width="1.6"/>
+<text x="496" y="102" font-size="16" font-weight="700" fill="#12574E">Dữ liệu + CRC32</text>
+<text x="496" y="123" font-size="14" font-weight="400" fill="#12574E">L9 · Ternary</text>
+<rect x="612" y="68" width="160" height="76" rx="10" fill="#EAF2FF" stroke="#3569B8" stroke-width="1.6"/>
+<text x="692" y="102" font-size="16" font-weight="700" fill="#173D78">RX · Core 1</text>
+<text x="692" y="123" font-size="14" font-weight="400" fill="#173D78">Kiểm CRC và SEQ</text>
+<rect x="612" y="202" width="160" height="72" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
+<text x="692" y="234" font-size="16" font-weight="700" fill="#203750">RX trả lời</text>
+<text x="692" y="255" font-size="14" font-weight="400" fill="#203750">ACK hoặc NACK</text>
+<rect x="318" y="202" width="160" height="72" rx="10" fill="#F1F5F9" stroke="#627A93" stroke-width="1.6"/>
+<text x="398" y="234" font-size="16" font-weight="700" fill="#203750">TX nhận phản hồi</text>
+<text x="398" y="255" font-size="14" font-weight="400" fill="#203750">DDR · tối đa L5</text>
+<rect x="24" y="202" width="160" height="72" rx="10" fill="#FFF4DB" stroke="#B67309" stroke-width="1.6"/>
+<text x="104" y="234" font-size="16" font-weight="700" fill="#774408">TX quyết định</text>
+<text x="104" y="255" font-size="14" font-weight="400" fill="#774408">Gửi tiếp / gửi lại</text>
+<text x="400" y="322" font-size="14" font-weight="400" fill="#395572">Mất 5 ACK liên tiếp do timeout → L0 dò lại dây. Khung trùng được ACK lại mà không giao hai lần.</text>
+<path d="M184 106 L220 106" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M380 106 L416 106" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M576 106 L612 106" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M692 144 L692 202" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<path d="M612 238 L478 238" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<text x="545" y="229" font-size="14" font-weight="700" fill="#294769">Đổi chiều</text>
+<path d="M318 238 L184 238" fill="none" stroke="#45617D" stroke-width="2" marker-end="url(#arrow)" />
+<text x="251" y="229" font-size="14" font-weight="700" fill="#294769">Kiểm ACK</text>
+</g>
+</svg>
