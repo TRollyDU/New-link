@@ -35,14 +35,10 @@ uint32_t esp_rom_crc32_le(uint32_t seed, const uint8_t *data, size_t len)
 void phy_init_bus(phy_bus_t *bus, uint8_t data, uint8_t clk)
 {
     bus->data_pin = data;
-    bus->clk_pin = clk;
     bus->data_mask = 1U << data;
     bus->clk_mask = 1U << clk;
     bus->both_mask = bus->data_mask | bus->clk_mask;
 }
-
-void phy_enter_critical(phy_bus_t *bus) { (void)bus; }
-void phy_exit_critical(phy_bus_t *bus) { (void)bus; }
 
 void phy_bus_acquire(const phy_bus_t *bus)
 {

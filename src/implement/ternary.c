@@ -25,12 +25,6 @@ void ternary_init(void)
 
 // TX has exclusive ownership of GPIO_OUT during the burst in this firmware.
 // Preserve idle outputs and change both pins in a single APB transaction.
-#define SEND_SYMBOL(index) do { \
-    state ^= masks[index]; \
-    REG_WRITE(GPIO_OUT_REG, state); \
-    PHY_NOPS(47); \
-} while (0)
-
 void IRAM_ATTR ternary_send(const uint8_t *data, size_t len)
 {
     uint32_t state = REG_READ(GPIO_OUT_REG) & ~(3U << PHY_TX_DATA_PIN);
@@ -41,23 +35,15 @@ void IRAM_ATTR ternary_send(const uint8_t *data, size_t len)
         if (i + 2 < len) word |= data[i + 2];
         for (int shift = 18; shift >= 0; shift -= 6) {
             const uint32_t *masks = changes[(word >> shift) & 63U];
-            SEND_SYMBOL(0);
-            SEND_SYMBOL(1);
-            SEND_SYMBOL(2);
-            SEND_SYMBOL(3);
+            #pragma GCC unroll 4
+            for (int j = 0; j < 4; j++) {
+                state ^= masks[j];
+                REG_WRITE(GPIO_OUT_REG, state);
+                PHY_NOPS(47);
+            }
         }
     }
 }
-
-// Resample after detecting a change to tolerate skew on dual transitions.
-#define READ_SYMBOL() do { \
-    unsigned remaining = 400; \
-    while (((REG_READ(GPIO_IN_REG) >> PHY_RX_DATA_PIN) & 3U) == last) { \
-        if (!--remaining) return false; \
-    } \
-    last = (REG_READ(GPIO_IN_REG) >> PHY_RX_DATA_PIN) & 3U; \
-    symbols = (symbols << 2) | last; \
-} while (0)
 
 bool IRAM_ATTR ternary_receive(uint8_t *data, size_t len)
 {
@@ -66,10 +52,16 @@ bool IRAM_ATTR ternary_receive(uint8_t *data, size_t len)
         uint32_t word = 0;
         for (int group = 0; group < 4; group++) {
             unsigned symbols = last;
-            READ_SYMBOL();
-            READ_SYMBOL();
-            READ_SYMBOL();
-            READ_SYMBOL();
+            #pragma GCC unroll 4
+            for (int j = 0; j < 4; j++) {
+                unsigned remaining = 400;
+                while (((REG_READ(GPIO_IN_REG) >> PHY_RX_DATA_PIN) & 3U) == last) {
+                    if (!--remaining) return false;
+                }
+                // Resample to tolerate skew when both pins change.
+                last = (REG_READ(GPIO_IN_REG) >> PHY_RX_DATA_PIN) & 3U;
+                symbols = (symbols << 2) | last;
+            }
             unsigned value = decode[(symbols ^ (symbols >> 2)) & 255U];
             if (value > 63U) return false;
             word = (word << 6) | value;

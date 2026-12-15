@@ -2,7 +2,7 @@
 
 Đồ án HUST thử nghiệm truyền dữ liệu qua hai GPIO. Một bo ESP32 chạy cả đầu phát và đầu thu trên hai lõi riêng. Dữ liệu đi qua hai dây nối ngoài, đầu thu kiểm tra từng khối rồi báo kết quả qua UART.
 
-**Chỉ cần thư mục [src](src/) và ESP-IDF để chạy trên bo.** Bản ba mức đạt **4,431 Mbps** trong 66,344 giây với 8.971 khối đúng. Đây là kết quả nối vòng trên một bo, chưa đo giữa hai bo độc lập.
+**Chỉ cần thư mục [src](src/) và ESP-IDF để chạy trên bo.** Bản ba mức đạt **4,596 Mbps** trong 66,344 giây với 9.305 khối đúng. Đây là kết quả nối vòng trên một bo, chưa đo giữa hai bo độc lập.
 
 ## 1. Nối dây
 
@@ -41,14 +41,14 @@ Sau khi khởi động, firmware tự kiểm tra bốn tổ hợp mức GPIO, g�
 
 ```text
 Wiring Check PASSED: Physical 2-wire connection detected.
-Phase 1 DONE: RX 1000/1000 HUST in 163.04 ms, 0.196 Mbps
+Phase 1 DONE: RX 1000/1000 HUST in 137.61 ms, 0.233 Mbps
 Phase 2 DONE: OK_Blocks=6, Err=0
 ```
 
 Sau đó firmware gửi liên tục các khối 4.096 byte. Ở L2 mỗi khối gồm bốn khung dữ liệu 1.024 byte. Tìm các dòng như sau, cách nhau khoảng hai giây.
 
 ```text
-[CONNECTED | L2_TURBO max=1024B] Inst: 4.480 Mbps | Retx: 1.88% | OK_Blocks: 9251 | IntegrityErr: 0 | CRC_Err(H/P): 6/0 | Adapt(Up/Dn/Loss): 5/3/0 | RX_aborts: 0
+[CONNECTED | L2_TURBO max=1024B] Inst: 4.623 Mbps | Retx: 0.53% | OK_Blocks: 9593 | IntegrityErr: 0 | CRC_Err(H/P): 1/0 | Adapt(Up/Dn/Loss): 2/0/0 | RX_aborts: 0
 ```
 
 | Trường | Ý nghĩa |
@@ -65,11 +65,11 @@ Sau đó firmware gửi liên tục các khối 4.096 byte. Ở L2 mỗi khối 
 
 ```text
 Mbps = (OK_cuối − OK_đầu) × 4096 × 8 / (số_giây × 1 000 000)
-     = (9251 − 280) × 4096 × 8 / ((68.937 − 2.593) × 1 000 000)
-     ≈ 4.431
+     = (9593 − 288) × 4096 × 8 / ((68.922 − 2.578) × 1 000 000)
+     ≈ 4.596
 ```
 
-Ví dụ dùng thời điểm máy tính nhận log từ ESP32-D0WD-V3 rev. 3.1. Trong khoảng đo, bộ đếm lỗi header tăng từ 5 lên 6. TX hạ mức 3 lần và đều trở lại TURBO. Không có lỗi CRC payload, khối sai hay mất liên kết.
+Ví dụ dùng thời điểm máy tính nhận log từ ESP32-D0WD-V3 rev. 3.1. Bộ đếm lỗi header đã ở mức 1 tại mốc đầu và giữ nguyên đến mốc cuối. Trong khoảng đo, TX duy trì TURBO. Không có lỗi CRC payload, khối sai hay mất liên kết.
 
 Mỗi khối tính cả 8 byte thông tin kiểm thử. Để chỉ tính dữ liệu mẫu, thay 4096 bằng 4088. Tốc độ thay đổi theo bo và dây.
 
@@ -97,6 +97,10 @@ Sau hai lỗi liên tiếp, TX giảm một mức nếu có thể. Mỗi lần h
 Cách mã hóa ba chuyển tiếp lấy cảm hứng từ [MIPI I3C HDR-TSP, trang 23](https://www.mipi.org/hubfs/Webinars/MIPI-webinar-I3C-Developer-Guide.pdf#page=23). New-link dùng định dạng khung riêng và không tương thích trực tiếp với I3C. L2 ghi đồng thời hai chân qua `GPIO_OUT_REG`. Khi tích hợp, tránh để tác vụ khác ghi GPIO0–31 trong lúc phát thân khung vì có thể ghi đè trạng thái chân.
 
 ## 5. Cây thư mục
+
+**Đọc code theo một lần gửi**. Bắt đầu ở [protocol_tx.c](src/implement/protocol_tx.c) với `proto_tx_send_buffer()`. Hàm này chia khối thành các khung. [frame.c](src/implement/frame.c) thêm header và CRC, phát khung rồi chờ ACK. Ở đầu kia, [protocol_rx.c](src/implement/protocol_rx.c) kiểm tra khung và báo dữ liệu mới cho ứng dụng qua callback.
+
+Muốn biết vì sao tốc độ thay đổi, xem `adapt_on_ack()` và `adapt_on_error()` trong [adapt.c](src/implement/adapt.c). Để xem dạng tín hiệu, theo dõi [vòng phát DDR](src/implement/phy_tx.inc), [vòng thu DDR](src/implement/phy_rx.inc) và [Ternary](src/implement/ternary.c). Các vòng lặp có `#pragma GCC unroll` để trình biên dịch triển khai từng bước mà vẫn giữ mã nguồn ngắn.
 
 ```text
 New-link/

@@ -11,7 +11,8 @@
 #include "soc/gpio_reg.h"
 #include "soc/soc.h"
 
-#define PHY_NOPS(n) __asm__ __volatile__(".rept " #n "\n nop.n\n .endr\n" ::: "memory")
+#define PHY_NOPS(n) PHY_NOPS_LITERAL(n)
+#define PHY_NOPS_LITERAL(n) __asm__ __volatile__(".rept " #n "\n nop.n\n .endr\n" ::: "memory")
 
 static inline uint32_t IRAM_ATTR phy_get_ccount(void)
 {
@@ -22,9 +23,7 @@ static inline uint32_t IRAM_ATTR phy_get_ccount(void)
 
 static inline void IRAM_ATTR phy_delay_cycles(uint32_t cycles)
 {
-    if (cycles == 0U) {
-        return;
-    }
+    // The smallest configured delay is four cycles, including branch overhead.
     if (cycles <= 4U) {
         __asm__ __volatile__("nop; nop;");
         return;

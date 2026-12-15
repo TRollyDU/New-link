@@ -9,8 +9,7 @@ static void acknowledge(adapt_ctx_t *ctx, unsigned count)
 
 void test_adaptation(void)
 {
-    adapt_ctx_t ctx;
-    adapt_init(&ctx);
+    adapt_ctx_t ctx = {0};
     assert(ctx.level == ADAPT_SAFE && ctx.state == ADAPT_LINK_DOWN);
     acknowledge(&ctx, 5);
     assert(ctx.level == ADAPT_SAFE && ctx.state == ADAPT_CONNECTED);

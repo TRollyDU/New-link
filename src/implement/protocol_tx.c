@@ -33,7 +33,7 @@ size_t proto_tx_send_buffer(proto_tx_t *tx, const uint8_t *data, size_t len)
 
     size_t offset = 0;
     while (offset < len) {
-        uint16_t limit = adapt_current_profile(&tx->adapt)->max_payload;
+        uint16_t limit = adapt_get_profile(tx->adapt.level)->max_payload;
         uint16_t chunk = len - offset > limit ? limit : (uint16_t)(len - offset);
         if (!send_with_retry(tx, PROTO_TYPE_DATA, data + offset, chunk)) break;
         tx->next_seq++;

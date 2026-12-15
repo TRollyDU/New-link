@@ -28,7 +28,7 @@ static void rx_task(void *arg)
 
 static void print_telemetry(int64_t elapsed_us, uint32_t blocks, proto_tx_stats_t previous)
 {
-    const adapt_profile_t *prof = adapt_current_profile(&s_tx.adapt);
+    const adapt_profile_t *prof = adapt_get_profile(s_tx.adapt.level);
     uint64_t acks = s_tx.stats.frames_acked - previous.frames_acked;
     uint64_t retries = s_tx.stats.retransmissions - previous.retransmissions;
     double mbps = blocks * 8.0 * BENCH_BLOCK_SIZE / elapsed_us;
@@ -38,7 +38,7 @@ static void print_telemetry(int64_t elapsed_us, uint32_t blocks, proto_tx_stats_
              "[%s | %s max=%uB] Inst: %.3f Mbps | Retx: %.2f%% | "
              "OK_Blocks: %" PRIu32 " | IntegrityErr: %" PRIu32 " | CRC_Err(H/P): %" PRIu64 "/%" PRIu64 " | "
              "Adapt(Up/Dn/Loss): %" PRIu32 "/%" PRIu32 "/%" PRIu32 " | RX_aborts: %" PRIu64,
-             adapt_state_str(s_tx.adapt.state),
+             s_tx.adapt.state == ADAPT_CONNECTED ? "CONNECTED" : "LINK_DOWN",
              prof->name,
              (unsigned)prof->max_payload,
              mbps,
@@ -65,7 +65,7 @@ static void reconnect(void)
             last_report = now;
         }
     }
-    ESP_LOGI(TAG, "Link ESTABLISHED at %s", adapt_current_profile(&s_tx.adapt)->name);
+    ESP_LOGI(TAG, "Link ESTABLISHED at %s", adapt_get_profile(s_tx.adapt.level)->name);
 }
 
 static void tx_task(void *arg)

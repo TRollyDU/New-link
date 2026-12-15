@@ -2,9 +2,11 @@
 
 static uint8_t probe(bool data, bool clk)
 {
-    phy_set_raw_pins(&s_tx.bus, data, clk);
+    uint32_t pins = (data ? s_tx.bus.data_mask : 0) | (clk ? s_tx.bus.clk_mask : 0);
+    REG_WRITE(GPIO_OUT_W1TC_REG, s_tx.bus.both_mask);
+    REG_WRITE(GPIO_OUT_W1TS_REG, pins);
     vTaskDelay(pdMS_TO_TICKS(2));
-    return phy_read_raw_pins(&s_rx.bus);
+    return (REG_READ(GPIO_IN_REG) >> PHY_RX_DATA_PIN) & 3U;
 }
 
 void run_boot_wiring_check(void)

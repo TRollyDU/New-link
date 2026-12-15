@@ -1,10 +1,6 @@
 #pragma once
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 #include "adapt.h"
-#include "phy.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,14 +24,12 @@ typedef enum {
 } proto_type_t;
 
 typedef struct {
-    uint64_t frames_acked;
-    uint64_t retransmissions;
+    uint64_t frames_acked, retransmissions;
 } proto_tx_stats_t;
 
 typedef struct {
     uint64_t dup_frames;
-    uint64_t hdr_crc_errors;
-    uint64_t payload_crc_errors;
+    uint64_t hdr_crc_errors, payload_crc_errors;
     uint64_t payload_timeouts;
 } proto_rx_stats_t;
 
@@ -48,7 +42,7 @@ typedef struct {
     adapt_ctx_t adapt;
     uint8_t next_seq;
     proto_tx_stats_t stats;
-    uint8_t tx_buf[2U + PROTO_HEADER_LEN + PROTO_MAX_PAYLOAD + PROTO_CRC32_LEN];
+    uint8_t tx_buf[PROTO_HEADER_LEN + PROTO_MAX_PAYLOAD + PROTO_CRC32_LEN];
 } proto_tx_t;
 
 typedef struct {

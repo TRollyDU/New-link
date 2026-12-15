@@ -1,5 +1,4 @@
 #include "adapt.h"
-#include <string.h>
 
 #define SAFE_UP_ACKS      6U
 #define NORMAL_UP_ACKS   20U
@@ -16,11 +15,6 @@ static DRAM_ATTR const adapt_profile_t profiles[ADAPT_NUM_LEVELS] = {
 
 static DRAM_ATTR const phy_timing_t ack_timing = { 20, 40, false, 5, 60 };
 
-void adapt_init(adapt_ctx_t *ctx)
-{
-    memset(ctx, 0, sizeof(*ctx));
-}
-
 const adapt_profile_t *IRAM_ATTR adapt_get_profile(uint8_t level)
 {
     return &profiles[level < ADAPT_NUM_LEVELS ? level : ADAPT_SAFE];
@@ -34,8 +28,7 @@ const phy_timing_t *IRAM_ATTR adapt_ack_timing(uint8_t level)
 void adapt_on_ack(adapt_ctx_t *ctx)
 {
     ctx->state = ADAPT_CONNECTED;
-    ctx->consec_err = 0;
-    ctx->consec_timeouts = 0;
+    ctx->consec_err = ctx->consec_timeouts = 0;
     if (ctx->level == ADAPT_TURBO) return;
 
     if (ctx->cooldown) ctx->cooldown--;
@@ -71,13 +64,6 @@ void adapt_reset_to_link_down(adapt_ctx_t *ctx)
     if (ctx->state == ADAPT_CONNECTED) ctx->link_loss_count++;
     ctx->state = ADAPT_LINK_DOWN;
     ctx->level = ADAPT_SAFE;
-    ctx->consec_ok = 0;
-    ctx->consec_err = 0;
-    ctx->consec_timeouts = 0;
+    ctx->consec_ok = ctx->consec_err = ctx->consec_timeouts = 0;
     ctx->cooldown = 0;
-}
-
-const char *adapt_state_str(adapt_state_t state)
-{
-    return state == ADAPT_CONNECTED ? "CONNECTED" : "LINK_DOWN";
 }
